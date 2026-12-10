@@ -5,6 +5,7 @@ import RegisterPage from '../pages/RegisterPage'
 import DashboardPage from '../pages/DashboardPage'
 import ProjectOverviewPage from '../pages/ProjectOverviewPage'
 import ProjectTasksPage from '../pages/ProjectTasksPage'
+import ProjectMembersPage from '../pages/ProjectMembersPage'
 import PlaceholderPage from '../pages/PlaceholderPage'
 import { ProtectedRoute } from './ProtectedRoute'
 import { PublicOnlyRoute } from './PublicOnlyRoute'
@@ -66,7 +67,7 @@ export const router = createBrowserRouter([
               },
               {
                 path: 'members',
-                element: <PlaceholderPage title="Project members" />,
+                element: <ProjectMembersPage />,
               },
               {
                 path: 'settings',
