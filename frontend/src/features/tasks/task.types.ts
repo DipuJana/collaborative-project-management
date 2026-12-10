@@ -19,7 +19,7 @@ export type Task = {
 
 export type CreateTaskInput = {
   title: string
-  description?: string
+  description?: string | null
   status?: TaskStatus
   priority?: TaskPriority
   assignedTo?: string | null
