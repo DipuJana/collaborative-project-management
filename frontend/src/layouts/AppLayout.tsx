@@ -39,14 +39,21 @@ export default function AppLayout() {
 
   const [projects, setProjects] = useState<Project[]>([])
   const [unreadCount, setUnreadCount] = useState<number>(0)
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
-  const [userMenuOpen, setUserMenuOpen] = useState(false)
+  const [mobileMenuPath, setMobileMenuPath] = useState<string | null>(null)
+  const [userMenuPath, setUserMenuPath] = useState<string | null>(null)
 
-  // Close mobile drawer on route change
-  useEffect(() => {
-    setMobileMenuOpen(false)
-    setUserMenuOpen(false)
-  }, [location.pathname])
+  const mobileMenuOpen = mobileMenuPath === location.pathname
+  const userMenuOpen = userMenuPath === location.pathname
+
+  function setMobileMenuOpen(open: boolean) {
+    setMobileMenuPath(open ? location.pathname : null)
+  }
+
+  function setUserMenuOpen(updater: boolean | ((prev: boolean) => boolean)) {
+    const next =
+      typeof updater === 'function' ? updater(userMenuOpen) : updater
+    setUserMenuPath(next ? location.pathname : null)
+  }
 
   // Fetch projects and notification count for the sidebar
   useEffect(() => {
@@ -74,6 +81,12 @@ export default function AppLayout() {
 
     loadSidebarData()
 
+    function handleSidebarRefresh() {
+      void loadSidebarData()
+    }
+
+    window.addEventListener('projectflow:refresh-sidebar', handleSidebarRefresh)
+
     // Poll notification count periodically (e.g. every 30 seconds)
     const interval = setInterval(async () => {
       try {
@@ -86,6 +99,10 @@ export default function AppLayout() {
 
     return () => {
       mounted = false
+      window.removeEventListener(
+        'projectflow:refresh-sidebar',
+        handleSidebarRefresh,
+      )
       clearInterval(interval)
     }
   }, [location.pathname])

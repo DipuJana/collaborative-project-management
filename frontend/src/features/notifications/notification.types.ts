@@ -1,7 +1,16 @@
+export type NotificationType =
+  | 'PROJECT_INVITATION'
+  | 'INVITATION_ACCEPTED'
+  | 'INVITATION_REJECTED'
+  | 'JOIN_REQUEST_CREATED'
+  | 'JOIN_REQUEST_APPROVED'
+  | 'JOIN_REQUEST_REJECTED'
+  | string
+
 export type Notification = {
   id: string
   userId: string
-  type: string
+  type: NotificationType
   message: string
   relatedProjectId: string | null
   relatedEntityId: string | null
@@ -25,4 +34,31 @@ export type NotificationsResponse = {
 
 export type UnreadCountResponse = {
   unreadCount: number
+}
+
+export type PendingInvitation = {
+  id: string
+  projectId: string
+  projectName: string
+  projectCode: string
+  invitedBy: {
+    id: string
+    name: string
+    email: string
+  }
+  status: 'PENDING' | 'ACCEPTED' | 'REJECTED'
+  createdAt: string
+}
+
+export type MyInvitationsResponse = {
+  invitations: PendingInvitation[]
+}
+
+export type InvitationActionResponse = {
+  message: string
+  invitation: {
+    invitationId: string
+    projectId: string
+    status: 'ACCEPTED' | 'REJECTED'
+  }
 }

@@ -3,6 +3,7 @@ import LandingPage from '../pages/LandingPage'
 import LoginPage from '../pages/LoginPage'
 import RegisterPage from '../pages/RegisterPage'
 import DashboardPage from '../pages/DashboardPage'
+import NotificationsPage from '../pages/NotificationsPage'
 import ProjectOverviewPage from '../pages/ProjectOverviewPage'
 import ProjectTasksPage from '../pages/ProjectTasksPage'
 import ProjectMembersPage from '../pages/ProjectMembersPage'
@@ -47,7 +48,7 @@ export const router = createBrowserRouter([
           },
           {
             path: '/notifications',
-            element: <PlaceholderPage title="Notifications" />,
+            element: <NotificationsPage />,
           },
           {
             path: '/profile',
