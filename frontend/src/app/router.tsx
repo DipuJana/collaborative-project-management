@@ -9,7 +9,7 @@ import ProjectOverviewPage from '../pages/ProjectOverviewPage'
 import ProjectTasksPage from '../pages/ProjectTasksPage'
 import ProjectMembersPage from '../pages/ProjectMembersPage'
 import ProjectSettingsPage from '../pages/ProjectSettingsPage'
-import PlaceholderPage from '../pages/PlaceholderPage'
+import NotFoundPage from '../pages/NotFoundPage'
 import { ProtectedRoute } from './ProtectedRoute'
 import { PublicOnlyRoute } from './PublicOnlyRoute'
 import AppLayout from '../layouts/AppLayout'
@@ -86,6 +86,6 @@ export const router = createBrowserRouter([
   // ── 404 ──────────────────────────────────────────────────────────────────
   {
     path: '*',
-    element: <PlaceholderPage title="Page not found" />,
+    element: <NotFoundPage />,
   },
 ])

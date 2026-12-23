@@ -29,6 +29,8 @@ import { ProgressBar } from '../components/ui/ProgressBar'
 import { AvatarGroup } from '../components/ui/Avatar'
 import { Button } from '../components/ui/Button'
 import { Skeleton, SkeletonCard } from '../components/ui/Skeleton'
+import { AccessDenied } from '../components/AccessDenied'
+import { ApiError } from '../services/apiClient'
 
 export type ProjectContextType = {
   project: Project | null
@@ -49,7 +51,33 @@ export default function ProjectLayout() {
   const [tasks, setTasks] = useState<Task[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [errorStatus, setErrorStatus] = useState<number | null>(null)
   const [copiedCode, setCopiedCode] = useState(false)
+
+  const fetchProjectBundle = useCallback(async (id: string) => {
+    const [projData, membersData, tasksData] = await Promise.all([
+      getProjectById(id),
+      getProjectMembers(id).catch(() => []),
+      getProjectTasks(id, { limit: 100 }).catch(() => ({
+        tasks: [],
+        pagination: { page: 1, limit: 100, total: 0, totalPages: 0 },
+      })),
+    ])
+
+    return { projData, membersData, tasksData }
+  }, [])
+
+  const applyProjectError = useCallback((err: unknown) => {
+    if (err instanceof ApiError) {
+      setErrorStatus(err.status)
+      setError(err.message)
+    } else {
+      setErrorStatus(null)
+      setError(
+        err instanceof Error ? err.message : 'Unable to load project details.',
+      )
+    }
+  }, [])
 
   const loadProjectData = useCallback(async () => {
     if (!projectId) return
@@ -57,31 +85,45 @@ export default function ProjectLayout() {
     try {
       setLoading(true)
       setError(null)
+      setErrorStatus(null)
 
-      const [projData, membersData, tasksData] = await Promise.all([
-        getProjectById(projectId),
-        getProjectMembers(projectId).catch(() => []),
-        getProjectTasks(projectId, { limit: 100 }).catch(() => ({
-          tasks: [],
-          pagination: { page: 1, limit: 100, total: 0, totalPages: 0 },
-        })),
-      ])
-
-      setProject(projData)
-      setMembers(membersData)
-      setTasks(tasksData.tasks)
+      const bundle = await fetchProjectBundle(projectId)
+      setProject(bundle.projData)
+      setMembers(bundle.membersData)
+      setTasks(bundle.tasksData.tasks)
     } catch (err: unknown) {
-      const msg =
-        err instanceof Error ? err.message : 'Unable to load project details.'
-      setError(msg)
+      applyProjectError(err)
     } finally {
       setLoading(false)
     }
-  }, [projectId])
+  }, [projectId, fetchProjectBundle, applyProjectError])
 
   useEffect(() => {
-    loadProjectData()
-  }, [loadProjectData])
+    if (!projectId) return
+    let active = true
+
+    async function init() {
+      try {
+        const bundle = await fetchProjectBundle(projectId!)
+        if (!active) return
+        setError(null)
+        setErrorStatus(null)
+        setProject(bundle.projData)
+        setMembers(bundle.membersData)
+        setTasks(bundle.tasksData.tasks)
+      } catch (err: unknown) {
+        if (!active) return
+        applyProjectError(err)
+      } finally {
+        if (active) setLoading(false)
+      }
+    }
+
+    void init()
+    return () => {
+      active = false
+    }
+  }, [projectId, fetchProjectBundle, applyProjectError])
 
   function handleCopyCode() {
     if (!project?.code) return
@@ -108,17 +150,24 @@ export default function ProjectLayout() {
   }
 
   if (error || !project) {
+    if (errorStatus === 403 || errorStatus === 404 || !error) {
+      return (
+        <AccessDenied
+          title="Access denied"
+          description="You don't have permission to access this project, or it may no longer exist. Contact an administrator if you believe this is an error."
+        />
+      )
+    }
+
     return (
       <div className="flex flex-col items-center justify-center py-16 text-center max-w-md mx-auto gap-4">
         <div className="h-12 w-12 rounded-full bg-rose-50 text-rose-600 flex items-center justify-center">
           <AlertCircle size={24} />
         </div>
         <div>
-          <h2 className="text-lg font-bold text-slate-800">
-            {error || 'Project Not Found'}
-          </h2>
+          <h2 className="text-lg font-bold text-slate-800">{error}</h2>
           <p className="mt-1 text-sm text-slate-500">
-            You might not have access to this project, or it may have been deleted.
+            Something went wrong while loading this project.
           </p>
         </div>
         <Button
