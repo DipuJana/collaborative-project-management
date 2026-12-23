@@ -57,28 +57,35 @@ export default function DashboardPage() {
 
   const firstName = user?.name ? user.name.split(' ')[0] : 'there'
 
-  // Load projects and associated tasks
+  async function fetchDashboardBundle() {
+    const projectList = await getProjects()
+
+    // Fetch tasks for each project in parallel
+    const tasksPromises = projectList.map(async (project) => {
+      try {
+        const res = await getProjectTasks(project.id, { limit: 50 })
+        return res.tasks.map((t) => ({
+          ...t,
+          projectName: project.name,
+        }))
+      } catch {
+        return []
+      }
+    })
+
+    const tasksByProject = await Promise.all(tasksPromises)
+    return {
+      projectList,
+      allTasks: tasksByProject.flat(),
+    }
+  }
+
+  // Load projects and associated tasks on demand (after modal actions)
   async function loadDashboardData() {
     try {
       setLoading(true)
-      const projectList = await getProjects()
+      const { projectList, allTasks } = await fetchDashboardBundle()
       setProjects(projectList)
-
-      // Fetch tasks for each project in parallel
-      const tasksPromises = projectList.map(async (project) => {
-        try {
-          const res = await getProjectTasks(project.id, { limit: 50 })
-          return res.tasks.map((t) => ({
-            ...t,
-            projectName: project.name,
-          }))
-        } catch {
-          return []
-        }
-      })
-
-      const tasksByProject = await Promise.all(tasksPromises)
-      const allTasks = tasksByProject.flat()
       setTasks(allTasks)
     } catch {
       // Silently fall back to empty state if server is offline
@@ -88,7 +95,25 @@ export default function DashboardPage() {
   }
 
   useEffect(() => {
-    loadDashboardData()
+    let active = true
+
+    async function init() {
+      try {
+        const { projectList, allTasks } = await fetchDashboardBundle()
+        if (!active) return
+        setProjects(projectList)
+        setTasks(allTasks)
+      } catch {
+        // Silently fall back to empty state if server is offline
+      } finally {
+        if (active) setLoading(false)
+      }
+    }
+
+    void init()
+    return () => {
+      active = false
+    }
   }, [])
 
   // Derived metrics
