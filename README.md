@@ -22,7 +22,6 @@ A full-stack collaborative project management platform that helps teams organize
 - [Current Limitations](#current-limitations)
 - [Future Improvements](#future-improvements)
 - [Contributing](#contributing)
-- [License](#license)
 - [Author](#author)
 
 ---
@@ -61,13 +60,6 @@ The application follows a modular monolithic architecture, separating the fronte
 | **Notifications** | ![Notifications](docs/screenshots/notifications.png) |
 | **Profile & Account** | ![Profile Page](docs/screenshots/profile-page.png) |
 
-<details>
-<summary>Additional Error State Screenshots</summary>
-
-- **404 Not Found:** `![404 Page](docs/screenshots/not-found.png)`
-- **403 Access Denied:** `![Access Denied](docs/screenshots/access-denied.png)`
-
-</details>
 
 ---
 
@@ -785,11 +777,6 @@ The current application focuses on the core project management MVP. The followin
 
 ---
 
-## License
-
-Add the project's chosen license here before distributing or reusing the code.
-
----
 
 ## Author
 
