@@ -6,9 +6,12 @@ export async function createJoinRequest(
   userId: bigint,
   projectCode: string
 ) {
-  const project = await prisma.project.findUnique({
+  const project = await prisma.project.findFirst({
     where: {
-      code: projectCode,
+      code: {
+        equals: projectCode.trim(),
+        mode: "insensitive",
+      },
     },
     select: {
       id: true,

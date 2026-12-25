@@ -1,39 +1,79 @@
 import prisma from "../config/prisma.js";
 import { AppError } from "../errors/app.error.js";
+import { generateProjectCode } from "../utils/projectCode.js";
 
+const MAX_CODE_GENERATION_ATTEMPTS = 5;
+
+function isCodeUniqueViolation(error: unknown): boolean {
+  if (
+    typeof error !== "object" ||
+    error === null ||
+    !("code" in error) ||
+    error.code !== "P2002"
+  ) {
+    return false;
+  }
+
+  const meta =
+    "meta" in error && typeof error.meta === "object" && error.meta !== null
+      ? (error.meta as { target?: unknown })
+      : undefined;
+
+  if (!meta?.target) return true;
+  if (Array.isArray(meta.target)) return meta.target.includes("code");
+  return typeof meta.target === "string" && meta.target.includes("code");
+}
 
 export async function createProject(
   ownerId: bigint,
   name: string,
   description?: string,
 ) {
-  return prisma.$transaction(async (tx) => {
-    const project = await tx.project.create({
-      data: {
-        name,
-        description: description ?? null,
-        code: crypto.randomUUID(),
-        ownerId,
-      },
-    });
+  for (let attempt = 1; attempt <= MAX_CODE_GENERATION_ATTEMPTS; attempt++) {
+    const code = generateProjectCode(8);
 
-    await tx.projectMember.create({
-      data: {
-        projectId: project.id,
-        userId: ownerId,
-        role: "OWNER",
-      },
-    });
+    try {
+      return await prisma.$transaction(async (tx) => {
+        const project = await tx.project.create({
+          data: {
+            name,
+            description: description ?? null,
+            code,
+            ownerId,
+          },
+        });
 
-    return {
-      id: project.id.toString(),
-      name: project.name,
-      code: project.code,
-      description: project.description,
-      ownerId: project.ownerId.toString(),
-      createdAt: project.createdAt,
-    };
-  });
+        await tx.projectMember.create({
+          data: {
+            projectId: project.id,
+            userId: ownerId,
+            role: "OWNER",
+          },
+        });
+
+        return {
+          id: project.id.toString(),
+          name: project.name,
+          code: project.code,
+          description: project.description,
+          ownerId: project.ownerId.toString(),
+          createdAt: project.createdAt,
+        };
+      });
+    } catch (error) {
+      if (isCodeUniqueViolation(error) && attempt < MAX_CODE_GENERATION_ATTEMPTS) {
+        continue;
+      }
+
+      if (isCodeUniqueViolation(error)) {
+        throw new AppError("Failed to generate a unique project code", 500);
+      }
+
+      throw error;
+    }
+  }
+
+  throw new AppError("Failed to generate a unique project code", 500);
 }
 
 export async function getUserProjects(userId: bigint) {

@@ -93,7 +93,7 @@ export function JoinProjectModal({
 
           <Input
             label="Project Code"
-            placeholder="e.g. 550e8400-e29b-41d4-a716-446655440000"
+            placeholder="e.g. K8P2X9M4"
             value={projectCode}
             onChange={(e) => {
               setProjectCode(e.target.value)
